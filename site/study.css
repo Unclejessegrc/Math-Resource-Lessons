@@ -85,3 +85,9 @@ footer{max-width:800px;text-align:center;font-size:14px}
 .ml .quiet:last-child{margin-right:0}
 .ml .storyPick select{max-width:100%}
 .ml .readPoint,.ml .substitution,.ml .valueControl{font-variant-numeric:tabular-nums}
+.ml .lessonNav{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px;padding-top:16px;border-top:1px solid #dbe4e6}
+.ml .lessonNav button{color:#105e58;font-weight:650}
+.ml .lessonNav [data-action="advance"]{margin-left:auto;flex:1 1 210px;text-align:right}
+.ml [data-action="advance"] small,.ml [data-jump] small{display:block;font-size:15px;font-weight:500}
+.ml [data-jump] small{color:#475d69}
+.ml [data-jump][aria-current="step"]{border:2px solid #105e58;background:#edf8f5}

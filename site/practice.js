@@ -259,7 +259,9 @@ function roundView(r,bank,extra=false){
   if(ans===null) h+='<button class="quiet" data-action="hint">I need a hint</button>'+
     (r.hinted?'<div class="feedback" role="status">'+esc(q[3])+'</div>':'');
   else h+='<div class="feedback" role="status"><strong>'+ (ans===q[2]?'Correct!':'The correct answer is '+esc(q[1][q[2]])+'.')+
-    '</strong><p>'+esc(q[4])+'</p></div><button class="primary wide" data-action="next">'+
+    '</strong><p>'+esc(q[4])+'</p></div>';
+  if(r.done)return h;
+  if(ans!==null)h+='<button class="primary wide" data-action="next">'+
     (r.pos===r.ids.length-1?'See my results':'Next question')+'</button>';
   if(!extra)h+='<button class="quiet" data-action="definition">Review explanation</button>';
   return h;

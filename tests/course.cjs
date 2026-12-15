@@ -4,6 +4,48 @@ const src=[...html.matchAll(/<script(?: src="([^"]+)")?>([\s\S]*?)<\/script>/g)]
 const app={querySelectorAll:()=>[]},store=new Map();
 const ctx={assert,console,document:{getElementById:id=>id==='app'?app:null}, localStorage:{setItem:(k,v)=>store.set(k,v),getItem:k=>store.get(k)},location:{hash:""},window:{addEventListener(){},matchMedia:()=>({matches:false,addEventListener(){}})}};
 vm.runInNewContext(src+`
+// Previously saved limits must not prevent direct jumps, including after refresh.
+S.unlocked=0;persist();openLocation();
+actions.menu();
+const menuButtons=Array.from(lessonMenu().matchAll(/<button [^>]*data-jump="(\\d+)"[^>]*>/g));
+assert.deepEqual(menuButtons.map(match=>Number(match[1])),M.map((_,i)=>i));
+assert.ok(menuButtons.every(match=>!match[0].includes('disabled')));
+begin();hint();answer(0);next();
+const interrupted=JSON.stringify(S.round);
+choose(M.length-1);
+assert.equal(S.level,M.length-1);
+assert.doesNotMatch(root.innerHTML,/data-action="advance"/);
+advance();choose(-1);choose(M.length);
+assert.equal(S.level,M.length-1);
+openLocation();assert.equal(S.level,M.length-1);
+choose(0);actions.practice();
+assert.equal(JSON.stringify(S.round),interrupted);
+assert.equal(S.stats[0].attempted,1);
+// Zero correct answers must still offer the next lesson across a section boundary.
+const boundary=M.findIndex((m,i)=>M[i+1]&&M[i+1].sec!==m.sec);
+choose(boundary);begin();
+while(!S.round.done){
+  const q=M[S.level].qs[S.round.ids[S.round.pos]];
+  answer((q[2]+1)%q[1].length);
+  if(S.round.pos===S.round.ids.length-1)assert.ok(S.round.done);
+  next();
+}
+assert.equal(S.round.score,0);
+assert.match(root.innerHTML,/data-action="advance"/);
+advance();
+assert.equal(S.level,boundary+1);
+assert.equal(S.stats[boundary].mastered,false);
+assert.equal(S.stats[boundary].rounds,1);
+assert.equal(S.stats[S.level].attempted,0);
+S=fresh();persist();openLocation();
+for(let i=0;i<M.length-1;i++){
+  assert.equal(S.level,i);
+  assert.match(root.innerHTML,/data-action="advance"/);
+  advance();
+}
+assert.equal(S.level,M.length-1);
+assert.ok(S.stats.every(st=>!st.mastered&&st.rounds===0));
+choose(0);
 let visits=0,drawings=0;
 function validate(){
  assert.doesNotMatch(root.innerHTML,/NaN|undefined|Infinity/);
