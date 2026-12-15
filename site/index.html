@@ -28,6 +28,7 @@ function choose(i){
   if(S.level!==i){
     // Keep unfinished questions with their lesson while the learner explores.
     if(S.round&&!S.round.done)S.stats[S.level].paused=S.round;
+    if(S.level===finalLevel&&S.round?.done)S.stats[S.level].lastResult=S.round;
     S.level=i;
     S.round=S.stats[i].paused??null;
     delete S.stats[i].paused;
@@ -35,7 +36,15 @@ function choose(i){
   mode="learn";stage=0;navOpen=false;foundationOpen=false;
   resetStory();persist();render();
 }
-function begin(){let m=M[S.level],st=S.stats[S.level],n=S.level===M.length-1?20:m.label.includes("Quiz")||m.label.includes("review")?Math.min(10,m.qs.length):3;let ids=Array.from({length:m.qs.length},(_,i)=>i),offset=(st.rounds*n)%ids.length;ids=Array.from({length:Math.min(n,ids.length)},(_,i)=>(offset+i)%ids.length);shuffle(ids);S.round={level:S.level,ids,pos:0,score:0,hints:0,hinted:false,answer:null,done:false,orders:ids.map(id=>shuffle(m.qs[id][1].map((_,i)=>i)))};mode="practice";persist();render()}
+function begin(){
+  const m=M[S.level],rounds=S.stats[S.level].rounds;
+  const n=Math.min(/Quiz|review/.test(m.label)?10:3,m.qs.length);
+  const ids=S.level===finalLevel?mixedQuestions(rounds):
+    shuffle(Array.from({length:n},(_,i)=>(rounds*n+i)%m.qs.length));
+  S.round={level:S.level,ids,pos:0,score:0,hints:0,hinted:false,answer:null,done:false,
+    orders:ids.map(id=>shuffle(m.qs[id][1].map((_,i)=>i)))};
+  mode="practice";persist();render();
+}
 function hint(){let r=activeRound();if(!r||r.done||r.answer!==null)return;if(!r.hinted){r.hinted=true;r.hints++;persist()}render()}
 function answer(a){let r=activeRound();if(!r||r.done||r.answer!==null)return;const extra=mode==='extra',q=(extra?extraBank(r):M[S.level].qs)[r.ids[r.pos]];
 r.answer=a;

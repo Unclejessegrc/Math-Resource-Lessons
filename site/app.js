@@ -7,6 +7,11 @@ function openLocation(){
   sharedExample=location.hash==='#ride';
   S=sharedExample?{...fresh(),level:9}:saved()||fresh();
   mode='learn';stage=0;navOpen=false;foundationOpen=false;
+  if(location.hash==='#final'){
+    history.replaceState(null,'',location.pathname+location.search);
+    choose(finalLevel);
+    return;
+  }
   resetStory(sharedExample?1:0);
   render();
 }
@@ -26,9 +31,10 @@ function lessonMenu(){
   </div>
   <div class="progressline" role="progressbar" aria-label="Skills mastered" aria-valuenow="${mastered}" aria-valuemin="0" aria-valuemax="${M.length}"><span style="width:${100*mastered/M.length}%"></span></div>`+
   (navOpen?`<div class="panel"><h3>Your learning path</h3>
+    <button class="primary wide" data-action="finalQuiz">Final practice quiz · 20 questions →</button>
     <p>Choose any lesson in any section. You can come back to unfinished questions.</p>
     <p class="sub">${mastered} of ${M.length} skills mastered. For a ✓, score at least 90% twice in a row, the second time without hints.</p>
-    ${sections.map((n,i)=>`<details ${i===M[S.level].sec?'open':''}><summary>${esc(n)}</summary>
+    ${sections.map((n,i)=>`<details ${i===M[S.level].sec?'open':''}><summary>${i===sections.length-1?'':'Section '+(i+1)+' · '}${esc(n)}</summary>
       ${M.map((m,j)=>m.sec===i?`<button class="choice" data-jump="${j}" ${j===S.level?'aria-current="step"':''}>
        <small>${esc(m.label)}${j===S.level?' · You are here':''}${S.stats[j].paused?' · In progress':''}</small>
        ${S.stats[j].mastered?'✓ ':''}${esc(m.title)}</button>`:'').join('')}</details>`).join('')}</div>`:'')+
@@ -44,6 +50,16 @@ function lessonNavigation(){
 function courseView(m){
   const r=S.round,st=S.stats[S.level],graph=!!currentStory();
   let h=`<p class="lessonhead">${esc(sections[m.sec])} <span> / </span> ${esc(m.label)}</p><h2>${esc(m.title)}</h2>`;
+  if(mode==='learn'&&S.level===finalLevel){
+    const result=r?.done?r:st.lastResult;
+    const resume=r&&!r.done;
+    return h+'<p>20 questions across all 8 sections. Take one at a time, with hints whenever you need them.</p>'+
+      '<p>Afterward, jump straight to the lessons behind any missed questions.</p>'+
+      '<button class="primary wide" data-action="practice">'+(resume?'Resume question '+(r.pos+1)+' of 20':'Start final practice quiz')+'</button>'+
+      '<p class="sub">These are study questions. Your score here does not affect your course grade.</p>'+
+      (result?'<h3>Last quiz · '+result.score+' of '+result.ids.length+' correct</h3>'+finalReview(result)+reviewList(result,m.qs):'')+
+      lessonNavigation();
+  }
   if(mode==='learn'){
     const hasExampleStep=!stage&&![6,7,8,9,11,26].includes(S.level);
     if(r&&!r.done&&hasExampleStep){
@@ -70,7 +86,7 @@ function courseView(m){
     if(S.level<M.length-1){
       h+='<button class="primary wide" data-action="advance">Next lesson →<small>'+esc(M[S.level+1].title)+'</small></button>';
     }else{
-      h+='<p>You’ve reached the end of the course. You can revisit any lesson.</p>';
+      h+=finalReview(r);
     }
     h+=reviewList(r,m.qs)+'<button class="wide" data-action="begin">Practice again</button><button class="quiet" data-action="definition">Review the explanation</button>';
   }else h+=roundView(r,m.qs)+calculatorHelp(m,r);
@@ -96,6 +112,7 @@ function leaveExtra(){mode=previousMode;render()}
 const actions={
   home:()=>{history.replaceState(null,'',location.pathname+location.search);openLocation()},
   courseMenu:()=>{actions.home();actions.menu()},
+  finalQuiz:()=>choose(finalLevel),
   begin,hint,next,advance,
   foundation:()=>{foundationOpen=!foundationOpen;navOpen=false;render()},
   menu:()=>{navOpen=!navOpen;foundationOpen=false;render()},

@@ -46,6 +46,24 @@ for(let i=0;i<M.length-1;i++){
 assert.equal(S.level,M.length-1);
 assert.ok(S.stats.every(st=>!st.mastered&&st.rounds===0));
 choose(0);
+// Final practice is mixed from the first attempt, without duplicate prompts.
+for(let round=0;round<12;round++){
+  const prompts=mixedQuestions(round).map(i=>M[finalLevel].qs[i][0]);
+  assert.equal(new Set(prompts).size,20);
+  const coverage=bySection.map(()=>0);
+  for(const prompt of prompts)coverage[M[sourceLesson.get(prompt)].sec]++;
+  assert.ok(coverage.every(count=>count===2||count===3));
+}
+actions.finalQuiz();begin();
+const missedLesson=sourceLesson.get(M[finalLevel].qs[S.round.ids[0]][0]);
+while(!S.round.done){
+  const q=M[finalLevel].qs[S.round.ids[S.round.pos]];
+  answer((q[2]+1)%q[1].length);next();
+}
+assert.ok(root.innerHTML.includes('data-jump="'+missedLesson+'"'));
+choose(missedLesson);openLocation();actions.finalQuiz();
+assert.match(root.innerHTML,/Last quiz · 0 of 20/);
+S=fresh();persist();openLocation();
 let visits=0,drawings=0;
 function validate(){
  assert.doesNotMatch(root.innerHTML,/NaN|undefined|Infinity/);

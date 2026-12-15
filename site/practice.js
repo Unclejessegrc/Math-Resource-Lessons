@@ -288,3 +288,44 @@ function extraView(){
   }
   return h+'<button class="quiet" data-action="returnLesson">Back to my lesson</button>';
 }
+
+// The final bank contains repeated prompts from checkpoints. Prefer the
+// specific teaching lesson over a checkpoint when linking back for review.
+const finalLevel=M.length-1;
+const sourceLesson=new Map();
+M.slice(0,finalLevel).forEach((lesson,index)=>{
+  for(const [prompt] of lesson.qs){
+    if(!sourceLesson.has(prompt)||!/Quiz|review/i.test(lesson.label))sourceLesson.set(prompt,index);
+  }
+});
+const bySection=sections.slice(0,-1).map(()=>[]);
+const seenPrompts=new Set();
+M[finalLevel].qs.forEach(([prompt],id)=>{
+  if(seenPrompts.has(prompt))return;
+  seenPrompts.add(prompt);
+  const lesson=M[sourceLesson.get(prompt)];
+  if(lesson)bySection[lesson.sec].push(id);
+});
+function mixedQuestions(rounds){
+  // Two per section, plus one extra from four sections. Rotate extras
+  // each round so consecutive sets cover the sections equally.
+  const ids=[];
+  bySection.forEach((pool,sec)=>{
+    const extra=(rounds+sec)%2===0;
+    const offset=Math.floor(rounds/2)*5+(rounds%2?(sec%2?2:3):0);
+    for(let j=0;j<(extra?3:2);j++)ids.push(pool[(offset+j)%pool.length]);
+  });
+  return shuffle(ids);
+}
+function finalReview(r){
+  if(!r.mistakes?.length)return '<p>You answered every question correctly.</p>';
+  const counts=new Map();
+  for(const id of r.mistakes){
+    const index=sourceLesson.get(M[finalLevel].qs[id][0]);
+    if(index!==undefined)counts.set(index,(counts.get(index)||0)+1);
+  }
+  return '<h3>Where to focus</h3><p>Choose a lesson to review. Your quiz results stay in Final Steps.</p>'+
+    [...counts].sort((a,b)=>b[1]-a[1]).map(([index,count])=>
+      '<button class="choice" data-jump="'+index+'"><small>Section '+(M[index].sec+1)+' · '+count+' missed</small>'+
+      esc(M[index].title)+' →</button>').join('');
+}
